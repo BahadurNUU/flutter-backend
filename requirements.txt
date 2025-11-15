@@ -1,0 +1,19 @@
+fastapi
+uvicorn[standard]
+
+# MongoDB driver
+pymongo
+
+# JWT and cryptography
+python-jose[cryptography]
+
+# Password hashing
+passlib[bcrypt]
+
+# Data validation with email support
+pydantic[email]
+
+# Form data handling
+python-multipart
+
+python-dotenv
