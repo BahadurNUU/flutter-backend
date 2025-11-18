@@ -10,6 +10,9 @@ from datetime import datetime, timedelta
 from typing import Optional
 import os
 from bson import ObjectId
+from dotenv import load_dotenv
+
+load_dotenv()
 
 # Configuration
 SECRET_KEY = os.getenv("SECRET_KEY")
@@ -17,6 +20,9 @@ ALGORITHM = "HS256"
 ACCESS_TOKEN_EXPIRE_MINUTES = 30
 MONGODB_URL = os.getenv("DB_URL")
 DATABASE_NAME = os.getenv("DB_NAME")
+
+# print(f"Connecting to MongoDB at {os.getenv('DB_URL')}, Database: {os.getenv('DB_NAME')}")
+
 
 # Initialize FastAPI
 app = FastAPI(title="JWT Auth API")
@@ -32,7 +38,7 @@ app.add_middleware(
 
 # MongoDB connection
 client = MongoClient(MONGODB_URL)
-db = client[DATABASE_NAME]
+db = client[str(DATABASE_NAME)]
 users_collection = db["users"]
 
 # Create unique index on email
@@ -49,7 +55,7 @@ security = HTTPBearer()
 class UserSignup(BaseModel):
     username: str = Field(..., min_length=3, max_length=50)
     email: EmailStr
-    password: str = Field(..., min_length=8)
+    password: str = Field(..., min_length=8, max_length=72)
 
     @field_validator('username')
     @classmethod
@@ -147,7 +153,7 @@ async def get_current_user(credentials: HTTPAuthorizationCredentials = Depends(s
 
 
 # API Endpoints
-@app.post("/signup", response_model=Token, status_code=status.HTTP_201_CREATED)
+@app.post("/api/signup", response_model=Token, status_code=status.HTTP_201_CREATED)
 async def signup(user_data: UserSignup):
     """Register a new user"""
     # Check if email already exists
@@ -184,7 +190,7 @@ async def signup(user_data: UserSignup):
     )
 
 
-@app.post("/login", response_model=Token)
+@app.post("/api/login", response_model=Token)
 async def login(user_credentials: UserLogin):
     """Login with email and password"""
     user = users_collection.find_one({"email": user_credentials.email})
@@ -206,13 +212,13 @@ async def login(user_credentials: UserLogin):
     )
 
 
-@app.get("/user", response_model=UserResponse)
+@app.get("/api/user", response_model=UserResponse)
 async def get_user(current_user: dict = Depends(get_current_user)):
     """Get current user profile"""
     return user_to_response(current_user)
 
 
-@app.put("/user", response_model=UserResponse)
+@app.put("/api/user", response_model=UserResponse)
 async def update_user(
     user_update: UserUpdate,
     current_user: dict = Depends(get_current_user)
@@ -254,7 +260,7 @@ async def update_user(
     return user_to_response(updated_user)
 
 
-@app.delete("/user", status_code=status.HTTP_204_NO_CONTENT)
+@app.delete("/api/user", status_code=status.HTTP_204_NO_CONTENT)
 async def delete_user(current_user: dict = Depends(get_current_user)):
     """Delete current user account"""
     users_collection.delete_one({"_id": current_user["_id"]})
@@ -269,4 +275,4 @@ async def root():
 
 if __name__ == "__main__":
     import uvicorn
-    uvicorn.run(app, host="0.0.0.0", port=8000)
+    uvicorn.run(app, host="0.0.0.0", port=3000)

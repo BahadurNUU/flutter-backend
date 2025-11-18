@@ -2,7 +2,7 @@ fastapi
 uvicorn[standard]
 
 # MongoDB driver
-pymongo
+pymongo[srv]
 
 # JWT and cryptography
 python-jose[cryptography]
